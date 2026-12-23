@@ -982,6 +982,7 @@ def homepage(request):
     categories = (
         Category.objects
         .filter(is_active=True)
+        .order_by("name")
         .prefetch_related(
             Prefetch(
                 "subcategories",
@@ -3161,7 +3162,7 @@ def home_categories(request):
 
     categories = Category.objects.filter(
         is_active=True
-    ).prefetch_related(
+    ).order_by("name").prefetch_related(
         Prefetch(
             "subcategories",
             queryset=_menu_subcategories()
