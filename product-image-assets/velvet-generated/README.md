@@ -29,3 +29,16 @@ The remaining four images used the following prompt.
 | garden-romance | a lush mixed garden bouquet of cream roses, peach roses, small purple flowers and eucalyptus |
 | pink-tulip | a clear glass vase with bright pink tulips and long green leaves |
 | blush-arrangement | a delicate arrangement of blush roses and pale flowers in a small clear glass vase |
+
+## Additional catalog images
+
+The built-in ImageGen tool used the following prompt for the next four images.
+
+> Create one photorealistic luxury Dubai florist ecommerce product catalog photograph, portrait 3:4. Subject: {subject}. Center the complete arrangement with generous breathing space on a warm ivory stone surface against a softly lit taupe studio backdrop. Refined natural window light, realistic flowers and materials, elegant editorial product photography, muted champagne accents. On the backdrop include small, correctly spelled embossed lettering "VELVET FLOWERS" in muted gold, integrated into the wall. No other text, no graphic borders, no watermark. Product listing image for {product name}.
+
+| Asset | Subject |
+| --- | --- |
+| amber-rose | deep burgundy roses paired with gold-wrapped chocolate truffles in an elegant dark gift box |
+| ivory-lily | white lilies and soft cream roses in champagne paper, tied with a satin ribbon |
+| orchid-vase | pale pink orchids arranged in a round ivory ceramic vase with subtle gold detailing |
+| sunset-tulips | peach and apricot tulips with fresh green leaves in a clear cylindrical glass vase |
