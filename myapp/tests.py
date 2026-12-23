@@ -1978,6 +1978,8 @@ class HomepageDiscoveryTests(TestCase):
         trending, trending_variant = self.create_product(
             "Homepage trending", brand=self.brand
         )
+        trending.homepage_section = "trending_now,just_for_you"
+        trending.save(update_fields=["homepage_section"])
         deal, _ = self.create_product(
             "Homepage active deal product", offer=active_offer
         )
@@ -2029,6 +2031,25 @@ class HomepageDiscoveryTests(TestCase):
             {item["id"] for item in shop_response.data["results"]},
             {trending.id, related.id},
         )
+
+    def test_homepage_lists_all_active_brands_with_active_products(self):
+        for index in range(18):
+            brand = Brand.objects.create(name=f"Visible Brand {index:02}")
+            Product.objects.create(
+                name=f"Brand product {index:02}", description="Flowers",
+                category=self.category, subcategory=self.subcategory, brand=brand,
+            )
+        hidden = Brand.objects.create(name="Inactive Brand", is_active=False)
+        Product.objects.create(
+            name="Hidden brand product", description="Flowers", category=self.category,
+            subcategory=self.subcategory, brand=hidden,
+        )
+        response = self.client.get("/homepage/")
+        self.assertEqual(response.status_code, 200)
+        names = {brand["name"] for brand in response.data["shop_by_brand"]}
+        self.assertEqual(len(names), 18)
+        self.assertNotIn(hidden.name, names)
+        self.assertNotIn(self.brand.name, names)
 
     def test_recently_viewed_is_empty_until_a_real_view_exists(self):
         empty_client = APIClient()

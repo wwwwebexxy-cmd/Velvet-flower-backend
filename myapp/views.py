@@ -948,7 +948,7 @@ def _homepage_brands():
         .filter(is_active=True)
         .annotate(product_count=Count("products", filter=product_filter, distinct=True))
         .filter(product_count__gt=0)
-        .order_by("-product_count", "name")[:HOMEPAGE_PRODUCT_LIMIT]
+        .order_by("-product_count", "name")
     )
 
 
