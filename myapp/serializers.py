@@ -1177,12 +1177,21 @@ class AdminOrderSerializer(
 
 
 class HomeSubCategorySerializer(serializers.ModelSerializer):
+    menu_image = serializers.SerializerMethodField()
+
+    def get_menu_image(self, obj):
+        if obj.image:
+            return obj.image.url
+        image_name = getattr(obj, "menu_product_image", None)
+        return ProductImage._meta.get_field("image").storage.url(image_name) if image_name else None
+
     class Meta:
         model = SubCategory
         fields = [
             "id",
             "name",
             "image",
+            "menu_image",
         ]
 
 # new added catoegory serializers
@@ -1607,6 +1616,7 @@ class HomepageProductSerializer(serializers.ModelSerializer):
     in_stock = serializers.SerializerMethodField()
     default_variant_id = serializers.SerializerMethodField()
     default_variant_unit_id = serializers.SerializerMethodField()
+    quick_add_options = serializers.SerializerMethodField()
     marketing_highlights = serializers.SerializerMethodField()
     product_messages = serializers.SerializerMethodField()
 
@@ -1631,6 +1641,7 @@ class HomepageProductSerializer(serializers.ModelSerializer):
             "in_stock",
             "default_variant_id",
             "default_variant_unit_id",
+            "quick_add_options",
             "shipping_fee",
             "estimated_delivery_time",
             "warranty_info",
@@ -1724,6 +1735,19 @@ class HomepageProductSerializer(serializers.ModelSerializer):
 
     def get_default_variant_unit_id(self, obj):
         return self._default_choice(obj)[2]
+
+    def get_quick_add_options(self, obj):
+        options = []
+        for variant in obj.variants.all():
+            color = variant.color.name if variant.color else ""
+            if variant.price_type == "single":
+                if variant.price is not None:
+                    options.append({"variant": variant.id, "unit": None, "label": color or "Standard", "stock": variant.stock})
+            else:
+                for unit in variant.sizes.all():
+                    label = " / ".join(filter(None, [color, unit.unit.name if unit.unit else "", unit.grade])) or "Standard"
+                    options.append({"variant": variant.id, "unit": unit.id, "label": label, "stock": unit.stock})
+        return options
 
 
 class HomepageBrandSerializer(serializers.ModelSerializer):

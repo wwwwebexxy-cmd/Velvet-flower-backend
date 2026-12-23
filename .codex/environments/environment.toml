@@ -1,0 +1,10 @@
+version = 1
+name = "Velvet Flower"
+
+[setup]
+script = ""
+
+[[actions]]
+name = "Run"
+icon = "run"
+command = 'powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-dev.ps1'

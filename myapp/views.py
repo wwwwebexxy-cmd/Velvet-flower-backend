@@ -541,6 +541,11 @@ def get_products(request):
     subcategory = request.GET.get("subcategory")
     brand = request.GET.get("brand") or request.GET.get("brand_id")
     sort = request.GET.get("sort")
+    section = request.GET.get("section")
+    if section and section not in (Product.HOMEPAGE_SECTION_TRENDING, Product.HOMEPAGE_SECTION_JUST_FOR_YOU):
+        return Response({"error": "Invalid homepage section"}, status=400)
+    if section:
+        products = products.filter(_homepage_placement(section))
 
     # IDs are parsed as integers before they reach the ORM; ordering is a
     # closed allow-list and never comes from the request directly.
@@ -772,6 +777,16 @@ def _activity_count_subquery(model, filters, group_field):
     )
 
 
+def _homepage_placement(section):
+    # Placements are stored as comma-separated values by the dashboard API.
+    return (
+        Q(homepage_section=section)
+        | Q(homepage_section__startswith=f"{section},")
+        | Q(homepage_section__endswith=f",{section}")
+        | Q(homepage_section__contains=f",{section},")
+    )
+
+
 def _trending_products():
     since = timezone.now() - timedelta(days=TRENDING_LOOKBACK_DAYS)
     recent_views = _activity_count_subquery(
@@ -793,7 +808,7 @@ def _trending_products():
 
     return (
         _homepage_product_queryset()
-        .filter(homepage_section__startswith=Product.HOMEPAGE_SECTION_TRENDING)
+        .filter(_homepage_placement(Product.HOMEPAGE_SECTION_TRENDING))
         .annotate(
             _recent_views=Coalesce(
                 Subquery(recent_views, output_field=IntegerField()),
@@ -921,7 +936,7 @@ def _recently_viewed_products(request):
 def _just_for_you_products():
     return (
         _homepage_product_queryset()
-        .filter(homepage_section__startswith=Product.HOMEPAGE_SECTION_JUST_FOR_YOU)
+        .filter(_homepage_placement(Product.HOMEPAGE_SECTION_JUST_FOR_YOU))
         .order_by("-updated_at", "-id")[:HOMEPAGE_PRODUCT_LIMIT]
     )
 
@@ -952,6 +967,16 @@ def _homepage_product_data(products, request):
     ).data
 
 
+def _menu_subcategories():
+    image = ProductImage.objects.filter(
+        variant__product__subcategory_id=OuterRef("pk"),
+        variant__product__is_active=True,
+    ).order_by("-is_primary", "id").values("image")[:1]
+    return SubCategory.objects.filter(is_active=True).annotate(
+        menu_product_image=Subquery(image)
+    ).order_by("name")
+
+
 @api_view(["GET"])
 def homepage(request):
     categories = (
@@ -960,7 +985,7 @@ def homepage(request):
         .prefetch_related(
             Prefetch(
                 "subcategories",
-                queryset=SubCategory.objects.filter(is_active=True).order_by("name"),
+                queryset=_menu_subcategories(),
             )
         )
     )
@@ -1011,6 +1036,19 @@ def homepage_brands(request):
 
 @api_view(["GET"])
 def recently_viewed(request):
+    ids = request.GET.get("ids")
+    if ids is not None:
+        parts = ids.split(",") if ids else []
+        if len(parts) > 16 or any(not part.isdigit() or int(part) < 1 for part in parts):
+            return Response({"error": "Invalid product IDs"}, status=400)
+        ordered_ids = list(dict.fromkeys(int(part) for part in parts))
+        products = Product.objects.filter(is_active=True, pk__in=ordered_ids)
+        if ordered_ids:
+            products = products.annotate(_recent_order=Case(
+                *[When(pk=pk, then=index) for index, pk in enumerate(ordered_ids)],
+                output_field=IntegerField(),
+            )).order_by("_recent_order")
+        return Response(_homepage_product_data(_homepage_product_queryset(products), request))
     return Response(
         _homepage_product_data(_recently_viewed_products(request), request)
     )
@@ -2261,6 +2299,12 @@ def search_products(request):
             is_active=True
         )
 
+        section = request.GET.get("section")
+        if section and section not in (Product.HOMEPAGE_SECTION_TRENDING, Product.HOMEPAGE_SECTION_JUST_FOR_YOU):
+            return Response({"error": "Invalid homepage section"}, status=400)
+        if section:
+            products = products.filter(_homepage_placement(section))
+
         if search:
 
             products = products.filter(
@@ -3120,7 +3164,7 @@ def home_categories(request):
     ).prefetch_related(
         Prefetch(
             "subcategories",
-            queryset=SubCategory.objects.filter(is_active=True)
+            queryset=_menu_subcategories()
         )
     )
 
